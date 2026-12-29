@@ -1,0 +1,107 @@
+---
+import type { GetStaticPaths } from 'astro'
+import Layout from '~/layouts/Layout.astro'
+import { SeriesGroup, TagsGroup, getSortedPosts } from '~/utils'
+import { getEntry, render } from 'astro:content'
+import PostPreview from '~/components/PostPreview.astro'
+import Pagination from '~/components/Pagination.astro'
+import BlockHeader from '~/components/BlockHeader.astro'
+import HomeBanner from '~/components/HomeBanner.astro'
+import siteConfig from '~/site.config'
+import TagsSection from '~/components/TagsSection.astro'
+import SeriesSection from '~/components/SeriesSection.astro'
+import { getOtherLocale, locales, useTranslations, type Locale } from '~/i18n'
+
+export const getStaticPaths = (() => {
+  return locales.map((lang) => ({ params: { lang } }))
+}) satisfies GetStaticPaths
+
+const lang = Astro.params.lang as Locale
+const otherLang = getOtherLocale(lang)
+const t = useTranslations(lang)
+
+const homeEntry = await getEntry('home', lang)
+let HomeContent
+let homeAvatarImage
+let homeGithubCalendar
+if (homeEntry) {
+  const { Content } = await render(homeEntry)
+  HomeContent = Content
+  homeAvatarImage = homeEntry.data.avatarImage
+  homeGithubCalendar = homeEntry.data.githubCalendar
+}
+
+const sortedPosts = await getSortedPosts(lang)
+const seriesGroup = await SeriesGroup.build(sortedPosts, lang)
+const tagsGroup = await TagsGroup.build(sortedPosts, lang)
+const totalSeries = seriesGroup.collations.length
+const totalTags = tagsGroup.collations.length
+const postsHaveSeries = totalSeries > 0
+const postsHaveTags = totalTags > 0
+---
+
+<Layout lang={lang} alternateUrl={`/${otherLang}`}>
+  <h1
+    id="logo"
+    class="mt-6 mb-2 md:mx-2 text-3xl sm:text-4xl font-bold tracking-tight text-accent"
+  >
+    {siteConfig.title}
+  </h1>
+  {
+    HomeContent && (
+      <HomeBanner avatarImage={homeAvatarImage} githubCalendar={homeGithubCalendar}>
+        <HomeContent />
+      </HomeBanner>
+    )
+  }
+  {
+    postsHaveSeries && (
+      <section>
+        <BlockHeader
+          moreHref={`/${lang}/series`}
+          moreText={`${t.home.viewAll} (${totalSeries})`}
+        >
+          {t.home.series}
+        </BlockHeader>
+        <SeriesSection
+          posts={sortedPosts}
+          lang={lang}
+          limit={siteConfig.homeSeriesLimit}
+        />
+      </section>
+    )
+  }
+  {
+    postsHaveTags && (
+      <section>
+        <BlockHeader
+          moreHref={`/${lang}/tags`}
+          moreText={`${t.home.viewAll} (${totalTags})`}
+        >
+          {t.home.tags}
+        </BlockHeader>
+        <TagsSection posts={sortedPosts} lang={lang} limit={siteConfig.homeTagsLimit} />
+      </section>
+    )
+  }
+  {
+    sortedPosts.length > 0 && (
+      <section>
+        <BlockHeader>{t.home.latestPosts}</BlockHeader>
+        {[...sortedPosts]
+          .reverse()
+          .slice(0, Math.floor(siteConfig.pageSize / 2))
+          .map((post) => (
+            <PostPreview post={post} />
+          ))}
+        <Pagination nextLink={`/${lang}/posts`} nextText={t.home.archive} />
+      </section>
+    )
+  }
+</Layout>
+
+<style is:global>
+  a.heading-anchor {
+    display: none !important;
+  }
+</style>

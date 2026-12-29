@@ -1,0 +1,48 @@
+---
+import IconChevronsLeft from '~/icons/chevrons-left.svg'
+
+interface Props {
+  title?: string
+  eyebrow?: string
+  eyebrowHref?: string
+  titlePieces?: string[]
+}
+
+const { title, eyebrow, eyebrowHref, titlePieces } = Astro.props
+
+const splitPath: string[] = Astro.url.pathname
+  .split('/')
+  .filter(Boolean)
+  .map((part) => decodeURIComponent(part))
+
+const pieces = titlePieces ?? splitPath
+
+const resolvedTitle = title ?? pieces[pieces.length - 1] ?? 'Home'
+const resolvedEyebrow =
+  eyebrow ?? (!title && pieces.length > 1 ? pieces.slice(0, -1).join(' · ') : undefined)
+---
+
+<div class="mt-6 md:mt-8 mb-2">
+  <div class="pb-3 pl-0.5">
+    {
+      resolvedEyebrow &&
+        (eyebrowHref ? (
+          <a
+            href={eyebrowHref}
+            class="group inline-flex items-center gap-1 text-sm font-medium text-accent/75 hover:text-accent no-underline transition-colors mb-1.5"
+          >
+            <IconChevronsLeft class="size-4 transition-transform group-hover:-translate-x-0.5" />
+            <span>{resolvedEyebrow}</span>
+          </a>
+        ) : (
+          <p class="text-xs font-medium uppercase tracking-widest text-foreground/55 mb-1">
+            {resolvedEyebrow}
+          </p>
+        ))
+    }
+    <h1 class="text-accent text-2xl sm:text-[1.75rem] font-bold tracking-tight">
+      {resolvedTitle}
+    </h1>
+  </div>
+  <div class="border-1 border-accent/30 rounded-xl h-1 w-full"></div>
+</div>

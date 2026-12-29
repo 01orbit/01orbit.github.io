@@ -1,0 +1,27 @@
+---
+interface Props {
+  moreHref?: string
+  moreText?: string
+}
+
+const { moreHref, moreText } = Astro.props
+---
+
+<>
+  <div class="flex items-baseline justify-between gap-4 pb-2.5 pl-1 pr-1 mt-4 md:mt-7">
+    <h1 class="text-accent text-[1.6rem] font-semibold">
+      <slot />
+    </h1>
+    {
+      moreHref && moreText && (
+        <a
+          href={moreHref}
+          class="text-sm text-accent/70 hover:text-accent no-underline transition-colors shrink-0"
+        >
+          {moreText} →
+        </a>
+      )
+    }
+  </div>
+  <div class="border-1 border-accent/30 rounded-xl h-1 w-full"></div>
+</>

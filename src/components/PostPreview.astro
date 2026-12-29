@@ -1,0 +1,45 @@
+---
+import type { CollectionEntry } from 'astro:content'
+import { render } from 'astro:content'
+import Tags from '~/components/Tags.astro'
+import PostInfo from '~/components/PostInfo.astro'
+import type { Collation } from '~/types'
+import { TagsGroup } from '~/utils'
+import { getPostLocale, getPostSlug } from '~/i18n'
+
+interface Props {
+  post: CollectionEntry<'posts'>
+}
+
+const { post } = Astro.props
+const lang = getPostLocale(post.id)
+const postSlug = getPostSlug(post.id)
+
+const { remarkPluginFrontmatter } = await render(post)
+const description = remarkPluginFrontmatter.description || post.data.description
+let tags: Collation<'posts'>[] | undefined
+if (post.data.tags && post.data.tags.length > 0) {
+  const tagsGroup = await TagsGroup.build(undefined, lang)
+  tags = tagsGroup.matchMany(post.data.tags)
+}
+const postPath = `/${lang}/posts/${postSlug}`
+const samePage = Astro.url.pathname.replace(/\/$/, '') === postPath
+const articleLink = samePage ? `#${postSlug}` : postPath
+---
+
+<article class="w-full py-5 my-1 md:my-4 border-accent/10">
+  <h1 class="mb-3 text-2xl text-heading1 font-semibold">
+    <a class="hover:underline underline-offset-4" href={articleLink}>
+      # {post.data.title}
+    </a>
+  </h1>
+  <PostInfo post={post} class="mb-3 mt-4" />
+  {description && <p class="pl-0.5 my-4 text-base/7 text-foreground">{description}</p>}
+  {
+    tags && (
+      <div class="mt-4">
+        <Tags tags={tags} />
+      </div>
+    )
+  }
+</article>

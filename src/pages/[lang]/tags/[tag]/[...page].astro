@@ -1,0 +1,57 @@
+---
+import type { GetStaticPaths } from 'astro'
+import Layout from '~/layouts/Layout.astro'
+import { TagsGroup } from '~/utils'
+import Pagination from '~/components/Pagination.astro'
+import siteConfig from '~/site.config'
+import PostPreview from '~/components/PostPreview.astro'
+import PageHeader from '~/components/PageHeader.astro'
+import { getOtherLocale, locales, useTranslations, type Locale } from '~/i18n'
+
+// Note: Pagination like '/', '/2', '/3' only works with spread param like [...page]
+export const getStaticPaths = (async ({ paginate }) => {
+  const allPages = await Promise.all(
+    locales.map(async (lang) => {
+      const tagsGroup = await TagsGroup.build(undefined, lang)
+      return tagsGroup.collations.flatMap((tags) => {
+        return paginate([...tags.entries].reverse(), {
+          props: { tagTitle: tags.title },
+          params: { lang, tag: tags.titleSlug },
+          pageSize: siteConfig.pageSize,
+        })
+      })
+    }),
+  )
+  return allPages.flat()
+}) satisfies GetStaticPaths
+
+const lang = Astro.params.lang as Locale
+const otherLang = getOtherLocale(lang)
+const t = useTranslations(lang)
+const { page, tagTitle } = Astro.props
+const pageTitle =
+  `${t.tags.titlePrefix}${tagTitle}` +
+  (page.currentPage > 1 ? t.archive.pageSuffix(page.currentPage) : '')
+---
+
+<Layout
+  title={pageTitle}
+  description={t.tags.description(tagTitle)}
+  lang={lang}
+  alternateUrl={`/${otherLang}/tags`}
+>
+  <div class="mt-2 sm:mt-0">
+    <PageHeader
+      eyebrow={t.tags.backToAll}
+      eyebrowHref={`/${lang}/tags`}
+      title={tagTitle}
+    />
+    {page.data.map((post) => <PostPreview post={post} />)}
+    <Pagination
+      prevLink={page.url.prev ? encodeURI(page.url.prev) : undefined}
+      prevText={t.archive.newerPosts}
+      nextLink={page.url.next ? encodeURI(page.url.next) : undefined}
+      nextText={t.archive.olderPosts}
+    />
+  </div>
+</Layout>

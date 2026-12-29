@@ -1,0 +1,109 @@
+---
+import siteConfig from '~/site.config'
+import LightDarkAutoButton from '~/components/LightDarkAutoButton.astro'
+import Search from '~/components/Search.astro'
+import SelectTheme from '~/components/SelectTheme.astro'
+import NavLink from '~/components/NavLink.astro'
+import LanguageSwitcher from '~/components/LanguageSwitcher.astro'
+import { getLocaleFromUrl, localizePath, useTranslations, type Locale } from '~/i18n'
+
+interface Props {
+  lang?: Locale
+  alternateUrl?: string
+}
+
+const { lang, alternateUrl } = Astro.props
+const currentLang = lang ?? getLocaleFromUrl(Astro.url)
+const t = useTranslations(currentLang)
+
+const navLabelMap: Record<string, string> = {
+  '/': t.nav.home,
+  '/about': t.nav.about,
+  '/posts': t.nav.archive,
+}
+
+const localizedNavLinks = siteConfig.navLinks.map((link) => {
+  if (link.external) return link
+  return {
+    ...link,
+    name: navLabelMap[link.url] ?? link.name,
+    url: localizePath(link.url, currentLang),
+  }
+})
+
+const lightDarkAutoTheme = siteConfig.themes.mode === 'light-dark-auto'
+const selectTheme =
+  siteConfig.themes.mode === 'select' && siteConfig.themes.include.length > 1
+---
+
+<header>
+  <div
+    class="relative flex items-center justify-between bg-accent/10 rounded-xl px-3 sm:px-4 py-2"
+  >
+    <nav aria-label="Menu" class="hidden sm:block">
+      <ul class="flex flex-row items-center gap-5">
+        {
+          localizedNavLinks.map((link) => (
+            <li aria-expanded="true">
+              <NavLink link={link} />
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <nav id="nav-mobile" aria-label="Menu" class="p-0 text-accent sm:hidden">
+      <button
+        id="nav-mobile-button"
+        class="px-3 py-0.5 cursor-pointer border-2 border-accent/40 rounded-lg bg-background text-sm"
+        type="button"
+        aria-expanded="false"
+        aria-controls="nav-mobile-list"
+      >
+        ▾
+      </button>
+      <ul
+        id="nav-mobile-list"
+        class="invisible absolute flex flex-col bg-background shadow text-accent border-2 border-accent/30 m-0 p-2.5 top-12 left-0 z-50 rounded-xl min-w-32"
+      >
+        {
+          localizedNavLinks.map((link) => (
+            <li class="p-1" aria-expanded="false">
+              <NavLink link={link} />
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="flex items-center gap-3">
+      <LanguageSwitcher lang={currentLang} alternateUrl={alternateUrl} />
+      <Search trailingSlashes={siteConfig.trailingSlashes} lang={currentLang} />
+      {lightDarkAutoTheme && <LightDarkAutoButton />}
+      {selectTheme && <SelectTheme lang={currentLang} />}
+    </div>
+  </div>
+</header>
+
+<script>
+  const navMobileButton = document.getElementById('nav-mobile-button')
+  const navMobileList = document.getElementById('nav-mobile-list')
+  const navMobileListItems = navMobileList?.querySelectorAll('li')
+  const toggleNavMobileMenu = (action: 'on' | 'off' | 'toggle') => {
+    let isNowOpen: boolean = false
+    if (action === 'on') {
+      isNowOpen = true
+      navMobileList?.classList.remove('invisible')
+    } else if (action === 'off') {
+      isNowOpen = false
+      navMobileList?.classList.add('invisible')
+    } else {
+      isNowOpen = !navMobileList?.classList.toggle('invisible')
+    }
+    navMobileButton?.setAttribute('aria-expanded', isNowOpen ? 'true' : 'false')
+    navMobileListItems?.forEach((listItem) => {
+      listItem.setAttribute('aria-expanded', isNowOpen ? 'true' : 'false')
+    })
+  }
+  navMobileButton?.addEventListener('click', (_ev) => {
+    toggleNavMobileMenu('toggle')
+  })
+</script>

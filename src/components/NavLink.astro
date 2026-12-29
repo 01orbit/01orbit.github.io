@@ -1,0 +1,29 @@
+---
+import type { NavLink } from '~/types'
+
+interface Props {
+  link: NavLink
+}
+
+const { link } = Astro.props
+const currentPath = Astro.url.pathname.replace(/\/$/, '')
+const linkPath = link.external ? '' : link.url.replace(/\/$/, '')
+const isHomeLink = /^\/(zh|en)$/.test(linkPath)
+const isActive =
+  !link.external &&
+  (isHomeLink
+    ? currentPath === linkPath
+    : currentPath === linkPath || currentPath.startsWith(`${linkPath}/`))
+---
+
+<a
+  class:list={[
+    'no-underline transition-colors',
+    isActive ? 'font-semibold text-accent' : 'text-accent/80 hover:text-accent',
+  ]}
+  rel={link.external ? 'noopener noreferrer' : undefined}
+  target={link.external ? '_blank' : undefined}
+  href={link.url}
+>
+  {link.name}
+</a>
